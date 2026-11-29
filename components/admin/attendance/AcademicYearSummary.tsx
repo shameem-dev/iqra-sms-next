@@ -73,6 +73,7 @@ export default function AcademicYearSummary({ students, selectedStandard }: Prop
   // ── Load all attendance for the academic year ─────────────────────────────
   useEffect(() => {
     if (!students.length) return
+    let cancelled = false  
     ;(async () => {
       setLoading(true)
 
@@ -89,13 +90,25 @@ export default function AcademicYearSummary({ students, selectedStandard }: Prop
       ;(hData || []).forEach((h: any) => { hMap[h.date] = h.title })
       setHolidays(hMap)
 
-      // 2. Fetch all attendance records for this class in the academic year
-      const { data: attData } = await supabase
-        .from('attendance')
-        .select('date, student_id, status')
-        .eq('standard', selectedStandard)
-        .gte('date', fromDate)
-        .lte('date', toDate)
+      // 2. Fetch ALL attendance rows (Supabase returns max 1000 per request)
+      const attData: any[] = []
+      const PAGE = 1000
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await supabase
+          .from('attendance')
+          .select('date, student_id, status')
+          .eq('standard', selectedStandard)
+          .gte('date', fromDate)
+          .lte('date', toDate)
+          .order('date', { ascending: true })
+          .order('student_id', { ascending: true })
+          .range(from, from + PAGE - 1)
+
+        if (error) { console.error(error.message); break }
+        if (!data || data.length === 0) break
+        attData.push(...data)
+        if (data.length < PAGE) break
+      }
 
       // Build map: dateStr → { studentId → status }
       const attMap: Record<string, Record<number, Status>> = {}
@@ -143,10 +156,11 @@ export default function AcademicYearSummary({ students, selectedStandard }: Prop
           risk: riskLevel(pct),
         }
       })
-
+      if (cancelled) return 
       setYearStats(stats)
       setLoading(false)
     })()
+    return () => { cancelled = true } 
   }, [students, selectedStandard, startYear, endYear])
 
   // ── Sort ──────────────────────────────────────────────────────────────────

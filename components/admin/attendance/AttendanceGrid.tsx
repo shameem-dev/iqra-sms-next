@@ -17,11 +17,10 @@ interface Props {
   getStudentStats: (studentId: number) => { present: number; absent: number; marked: number; pct: number | null }
 }
 
-const GENDER_STYLE: Record<string, { row: string; text: string; border: string }> = {
-  Boy:   { row: 'bg-blue-50',  text: 'text-blue-500',  border: 'border-blue-100'  },
-  Girl: { row: 'bg-pink-50',  text: 'text-pink-500',  border: 'border-pink-100'  },
-  Other:  { row: 'bg-gray-50',  text: 'text-gray-400',  border: 'border-gray-100'  },
-}
+  const GENDER_STYLE: Record<string, { row: string; text: string; border: string }> = {
+    Male:   { row: 'bg-blue-50', text: 'text-blue-500', border: 'border-blue-100' },
+    Female: { row: 'bg-pink-50', text: 'text-pink-500', border: 'border-pink-100' },
+  }
 
 export default function AttendanceGrid({
   students, attendance, dirtyDates, year, month, holidays,
@@ -31,20 +30,19 @@ export default function AttendanceGrid({
   const daysInMonth = getDaysInMonth(year, month)
   const todayStr    = new Date().toISOString().split('T')[0]
 
-  const maleStudents   = students.filter(s => s.gender === 'Boy')
-  const femaleStudents = students.filter(s => s.gender === 'Girl')
-  const otherStudents  = students.filter(s => s.gender !== 'Boy' && s.gender !== 'Girl')
+  const maleStudents   = students.filter(s => s.gender === 'Male')
+  const femaleStudents = students.filter(s => s.gender === 'Female')
 
   function renderGenderGroup(group: Student[], genderLabel: string) {
     if (group.length === 0) return null
-    const style = GENDER_STYLE[genderLabel] || GENDER_STYLE['Other']
+    const style = GENDER_STYLE[genderLabel]
 
     return (
       <>
         <tr className={style.row}>
           <td colSpan={daysInMonth + 2}
             className={`px-3 py-1.5 text-xs font-bold uppercase tracking-widest border-b ${style.text} ${style.border}`}>
-            {genderLabel === 'Boy' ? '' : genderLabel === 'Girl' ? '' : ''} {genderLabel}
+            {genderLabel}
           </td>
         </tr>
 
@@ -223,9 +221,8 @@ export default function AttendanceGrid({
           </thead>
 
           <tbody>
-            {renderGenderGroup(maleStudents,   'Boy')}
-            {renderGenderGroup(femaleStudents, 'Girl')}
-            {renderGenderGroup(otherStudents,  '')}
+            {renderGenderGroup(maleStudents,   'Male')}
+            {renderGenderGroup(femaleStudents, 'Female')}
           </tbody>
 
           {/* Footer */}
